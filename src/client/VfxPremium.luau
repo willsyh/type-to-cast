@@ -832,30 +832,23 @@ function handlers.Petir(d)
 	local radius = 15 * d.skala
 	local atas = CFrame.new(d.pos + naik(TINGGI + 3))
 	local lamaAwan = d.tunda + 1.7
-	local awan = {
-		{ r = Rakitan.baru("AwanBadai", atas, 0.05, folder), putar = 0.5, skala = 1.7, y = 0 },
-		{ r = Rakitan.baru("AwanBadai", atas, 0.05, folder), putar = -0.8, skala = 1.05, y = -5 },
-	}
+	local awan = Alat.awanBadai(atas, BIRU, d.tunda * 0.7)
 	local kilauAwan = inti(atas * CFrame.new(0, -7, 0), BIRU, 60, 0)
 	local lampu = kilauAwan:FindFirstChildOfClass("PointLight") :: PointLight
 	local kilat = 0.1
 	gerak(lamaAwan, function(t)
-		for _, a in awan do
-			a.r:pose(
-				atas * CFrame.new(0, a.y, 0) * CFrame.Angles(0, t * a.putar, 0),
-				a.skala * math.max(0.05, membal(t / d.tunda))
-			)
-		end
+		awan.putar(t)
 		-- Awan berpijar dari dalam dan menjulurkan petir kecil.
 		lampu.Brightness = math.max(0, math.noise(t * 5, 3)) * 14
 		if t > kilat then
 			kilat = t + 0.1
+			awan.kilat()
 			local a = rng:NextNumber(0, math.pi * 2)
-			local r = rng:NextNumber(8, 30)
-			local dari = (atas * CFrame.new(math.cos(a) * r, -7, math.sin(a) * r)).Position
+			local r = rng:NextNumber(8, 34)
+			local dari = (atas * CFrame.new(math.cos(a) * r, -9, math.sin(a) * r)).Position
 			listrik(
 				dari,
-				dari + Vector3.new(rng:NextNumber(-14, 14), -rng:NextNumber(2, 14), rng:NextNumber(-14, 14)),
+				dari + Vector3.new(rng:NextNumber(-18, 18), -rng:NextNumber(4, 24), rng:NextNumber(-18, 18)),
 				BIRU,
 				0.7,
 				0.2
@@ -863,9 +856,7 @@ function handlers.Petir(d)
 		end
 	end, function()
 		kilauAwan:Destroy()
-		for _, a in awan do
-			a.r:pudar(0.7)
-		end
+		awan.pudar()
 	end)
 	Alat.suasana(d.pos, Color3.fromRGB(190, 212, 255), 0.24, d.tunda * 0.9)
 	segel(CFrame.new(d.pos + naik(0.8)), warna, radius, d.tunda + 0.5)

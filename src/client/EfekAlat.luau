@@ -705,6 +705,96 @@ function Alat.hantaman(
 	task.delay(0.22, ring, pos + Vector3.new(0, 1.5, 0), warna, radius * 1.8, 0.7, 2.2)
 end
 
+-- Awan badai bergulung dari partikel asap berlapis yang berputar mengelilingi mata badai.
+-- Tiap lapis menempel pada satu part, jadi memutar part ikut memutar seluruh gumpalannya.
+-- r: jari-jari, y: tinggi dari pusat, tebal: tebal lapis, putar: radian per detik.
+local LAPIS_AWAN = {
+	{ r = 36, y = 7, tebal = 7, putar = 0.45, ukuran = 17, rate = 44, warna = Color3.fromRGB(104, 112, 138) },
+	{ r = 38, y = 0, tebal = 5, putar = 0.7, ukuran = 15, rate = 52, warna = Color3.fromRGB(46, 51, 70) },
+	{ r = 27, y = -6, tebal = 4, putar = 1.3, ukuran = 11, rate = 44, warna = Color3.fromRGB(22, 24, 38) },
+	-- Gumpalan terang yang jarang di sisi bawah, supaya lekuk awan terbaca di antara yang gelap.
+	{ r = 34, y = -8, tebal = 3, putar = 1, ukuran = 8, rate = 34, warna = Color3.fromRGB(84, 92, 122) },
+	-- Corong pusaran yang menjulur ke arah sasaran.
+	{ r = 13, y = -14, tebal = 5, putar = 2.6, ukuran = 8, rate = 36, warna = Color3.fromRGB(30, 32, 50) },
+	{ r = 6, y = -23, tebal = 6, putar = 4.2, ukuran = 5, rate = 34, warna = Color3.fromRGB(52, 57, 82) },
+}
+
+function Alat.awanBadai(pusat: CFrame, pijar: Color3, tumbuh: number)
+	-- Kualitas rendah memakai gumpalan lebih sedikit tetapi lebih besar supaya awan tetap rapat.
+	local besar = ({ 1.45, 1.15, 1 })[Quality.level]
+	local lapis = {}
+	for i, l in LAPIS_AWAN do
+		local p =
+			part(Vector3.new(l.r * 0.5, l.tebal, l.r * 0.5), pusat * CFrame.new(0, l.y, 0), l.warna, nil, 1)
+		tween(p, tumbuh, { Size = Vector3.new(l.r * 2, l.tebal, l.r * 2) })
+		local e = emitter(p, TEKSTUR_ASAP, l.warna, {
+			Rate = l.rate,
+			Color = ColorSequence.new(l.warna),
+			LightEmission = 0,
+			LightInfluence = 0.25,
+			LockedToPart = true,
+			Shape = Enum.ParticleEmitterShape.Cylinder,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+			Speed = NumberRange.new(0.5, 2.5),
+			SpreadAngle = Vector2.new(180, 180),
+			Lifetime = NumberRange.new(1.5, 2.4),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-70, 70),
+			Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, l.ukuran * besar * 0.45, l.ukuran * 0.1),
+				NumberSequenceKeypoint.new(0.3, l.ukuran * besar, l.ukuran * 0.25),
+				NumberSequenceKeypoint.new(1, l.ukuran * besar * 1.25, l.ukuran * 0.25),
+			}),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 0.12),
+				NumberSequenceKeypoint.new(0.65, 0.25),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		})
+		-- Rentetan awal supaya awan sudah rapat sebelum petir menyambar.
+		for j = 0, 3 do
+			task.delay(tumbuh * j / 5, function()
+				e:Emit(Quality.count(l.rate * 0.3))
+			end)
+		end
+		lapis[i] = { part = p, emitter = e }
+	end
+
+	-- Kilat di dalam awan: gumpalan menyala sesaat di antara lapisan gelap.
+	local nyala = part(Vector3.new(56, 6, 56), pusat * CFrame.new(0, -5, 0), pijar, nil, 1)
+	local kilau = emitter(nyala, TEKSTUR_ASAP, pijar, {
+		Rate = 0,
+		LightEmission = 1,
+		LightInfluence = 0,
+		Brightness = 4,
+		Speed = NumberRange.new(0),
+		Lifetime = NumberRange.new(0.12, 0.28),
+		Rotation = NumberRange.new(0, 360),
+		Size = NumberSequence.new(13, 21),
+		Transparency = NumberSequence.new(0.25, 1),
+		ZOffset = 6,
+	})
+
+	local awan = {}
+	function awan.putar(t: number)
+		for i, l in LAPIS_AWAN do
+			lapis[i].part.CFrame = pusat * CFrame.new(0, l.y, 0) * CFrame.Angles(0, t * l.putar, 0)
+		end
+	end
+	function awan.kilat()
+		kilau:Emit(Quality.count(3))
+	end
+	function awan.pudar()
+		for _, l in lapis do
+			l.emitter.Enabled = false
+			Debris:AddItem(l.part, 2.4)
+		end
+		Debris:AddItem(nyala, 0.3)
+	end
+	return awan
+end
+
 ---------------------------------------------------------------- proyektil
 
 local proyektil: { [number]: { part: BasePart, conn: RBXScriptConnection, model: Folder? } } = {}
