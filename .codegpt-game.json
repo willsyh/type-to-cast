@@ -1,0 +1,8 @@
+{
+  "name": "type-to-cast",
+  "engine": "generic",
+  "launch": { "cmd": "${STUDIO}", "args": ["E:/type-to-cast/build/TypeToCast.rbxl"] },
+  "log": { "stdout": true, "paths": ["${LOCALAPPDATA}/Roblox/logs/*Studio*.log"] },
+  "window": "Roblox Studio",
+  "sourceRoots": ["src"]
+}
